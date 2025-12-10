@@ -26,9 +26,11 @@ import {
     AlertCircle,
     RefreshCw,
     User,
+    Printer,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { LegacyPrintForm } from './legacy-print-form';
 import type { FinalReviewData, MedicationSession, ConflictItem } from '@/lib/mock-data';
 
 interface FinalReviewProps {
@@ -245,7 +247,7 @@ export function FinalReview({ data, session, onReset }: FinalReviewProps) {
 
     return (
         <TooltipProvider delayDuration={300}>
-            <div className="min-h-screen bg-slate-50 py-12">
+            <div className="min-h-screen bg-slate-50 py-12 print:hidden">
                 <div className="paper-container">
                     {/* Success Header */}
                     <div className="text-center mb-10">
@@ -405,6 +407,14 @@ export function FinalReview({ data, session, onReset }: FinalReviewProps) {
                         </Button>
                         <Button
                             variant="outline"
+                            onClick={() => window.print()}
+                            className="gap-2 border-slate-200 text-slate-700 hover:bg-slate-100"
+                        >
+                            <Printer className="w-4 h-4" />
+                            Print Legacy Form
+                        </Button>
+                        <Button
+                            variant="outline"
                             onClick={handleCopyToClipboard}
                             className="gap-2 border-slate-200 text-slate-700 hover:bg-slate-100"
                         >
@@ -424,6 +434,8 @@ export function FinalReview({ data, session, onReset }: FinalReviewProps) {
                     </div>
                 </div>
             </div>
+            {/* Legacy Print Form - only visible when printing */}
+            <LegacyPrintForm data={data} session={session} />
         </TooltipProvider>
     );
 }

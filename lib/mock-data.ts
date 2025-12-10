@@ -21,6 +21,22 @@ export interface Medication {
   ndc?: string;
   /** Prescribing physician name */
   prescriber?: string;
+  /** Start date of medication */
+  startDate?: string;
+  /** Stop date of medication (if applicable) */
+  stopDate?: string;
+  /** Why to take / indication */
+  purpose?: string;
+  /** Schedule: morning */
+  scheduleMorning?: boolean;
+  /** Schedule: noon */
+  scheduleNoon?: boolean;
+  /** Schedule: evening */
+  scheduleEvening?: boolean;
+  /** Schedule: bedtime */
+  scheduleBedtime?: boolean;
+  /** Schedule: as needed (PRN) */
+  scheduleAsNeeded?: boolean;
 }
 
 /**
@@ -74,6 +90,48 @@ export interface VerifiedItem {
 }
 
 /**
+ * Patient demographic and contact information for the legacy form.
+ */
+export interface PatientInfo {
+  /** Full name */
+  name: string;
+  /** Street address */
+  address?: string;
+  /** Phone number */
+  phoneNumber?: string;
+  /** Date of birth */
+  birthDate?: string;
+  /** Emergency contact name and number */
+  emergencyContact?: string;
+  /** Primary care physician name */
+  primaryPhysician?: string;
+  /** Pharmacy name and phone */
+  pharmacyInfo?: string;
+}
+
+/**
+ * Immunization record for the legacy form.
+ */
+export interface ImmunizationRecord {
+  /** Pneumonia vaccine date (mm/yyyy) */
+  pneumoniaVaccine?: string;
+  /** Flu vaccine date (mm/yyyy) */
+  fluVaccine?: string;
+  /** Tetanus vaccine date (mm/yyyy) */
+  tetanusVaccine?: string;
+}
+
+/**
+ * Allergy information.
+ */
+export interface AllergyInfo {
+  /** Allergy name/substance */
+  allergen: string;
+  /** Reaction description */
+  reaction: string;
+}
+
+/**
  * Complete medication reconciliation session.
  */
 export interface MedicationSession {
@@ -89,6 +147,12 @@ export interface MedicationSession {
   conflicts: ConflictItem[];
   /** List of verified/matched medications */
   verified: VerifiedItem[];
+  /** Extended patient info for legacy form */
+  patientInfo?: PatientInfo;
+  /** Immunization records */
+  immunizations?: ImmunizationRecord;
+  /** Allergies list */
+  allergies?: AllergyInfo[];
 }
 
 /**
@@ -101,6 +165,21 @@ export function getMockSession(): MedicationSession {
     patientName: 'Eleanor Williams',
     admissionDate: '2024-12-09',
     facility: 'Sunrise Home Health',
+    patientInfo: {
+      name: 'Eleanor Williams',
+      address: '',
+      phoneNumber: '',
+      birthDate: '',
+      emergencyContact: '',
+      primaryPhysician: '',
+      pharmacyInfo: '',
+    },
+    immunizations: {
+      pneumoniaVaccine: '',
+      fluVaccine: '',
+      tetanusVaccine: '',
+    },
+    allergies: [],
     conflicts: [
       // Conflict 1: Dosage mismatch
       {

@@ -33,7 +33,9 @@ import {
 } from 'lucide-react';
 import { ConflictCard } from './conflict-card';
 import { AddMedicineModal } from './add-medicine-modal';
-import type { MedicationSession } from '@/lib/mock-data';
+import { PatientInfoEditor } from './patient-info-editor';
+import { MedicationScheduleEditor } from './medication-schedule-editor';
+import type { MedicationSession, Medication } from '@/lib/mock-data';
 
 interface ReconciliationWorkbenchProps {
     session: MedicationSession;
@@ -54,6 +56,8 @@ export function ReconciliationWorkbench({
 }: ReconciliationWorkbenchProps) {
     const [verifiedExpanded, setVerifiedExpanded] = useState(false);
     const [isScanning, setIsScanning] = useState(false);
+    const [editingMedication, setEditingMedication] = useState<Medication | null>(null);
+    const [activeTab, setActiveTab] = useState<'document' | 'patient'>('patient');
 
     const unresolvedCount = session.conflicts.filter((c) => !c.resolved).length;
     const resolvedCount = session.conflicts.filter((c) => c.resolved).length;
@@ -78,6 +82,27 @@ export function ReconciliationWorkbench({
             setIsScanning(false);
             onAddMedicineModalClose();
         }, 1500);
+    };
+
+    const handleUpdateMedication = (updatedMed: Medication) => {
+        // Update in verified items
+        const updatedVerified = session.verified.map((item) =>
+            item.medication.id === updatedMed.id
+                ? { ...item, medication: updatedMed }
+                : item
+        );
+        // Update in conflicts (both ordered and scanned)
+        const updatedConflicts = session.conflicts.map((conflict) => {
+            if (conflict.ordered?.id === updatedMed.id) {
+                return { ...conflict, ordered: updatedMed };
+            }
+            if (conflict.scanned?.id === updatedMed.id) {
+                return { ...conflict, scanned: { ...conflict.scanned, ...updatedMed } };
+            }
+            return conflict;
+        });
+        onUpdateSession({ ...session, verified: updatedVerified, conflicts: updatedConflicts });
+        setEditingMedication(null);
     };
 
     return (
@@ -225,52 +250,88 @@ export function ReconciliationWorkbench({
 
                     {/* Main Content Grid */}
                     <div className="grid grid-cols-12 gap-6">
-                        {/* Left Panel: Document Viewer */}
+                        {/* Left Panel: Patient Info / Document Viewer */}
                         <div className="col-span-5">
                             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-                                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        <FileText className="w-4 h-4 text-slate-400" />
-                                        <h2 className="font-semibold text-slate-900">Source Document</h2>
-                                    </div>
+                                {/* Tab Header */}
+                                <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
                                     <div className="flex items-center gap-1">
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                    <ZoomIn className="w-4 h-4 text-slate-500" />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent><p>Zoom In</p></TooltipContent>
-                                        </Tooltip>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                    <ZoomOut className="w-4 h-4 text-slate-500" />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent><p>Zoom Out</p></TooltipContent>
-                                        </Tooltip>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                    <RotateCw className="w-4 h-4 text-slate-500" />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent><p>Rotate 90°</p></TooltipContent>
-                                        </Tooltip>
-                                    </div>
-                                </div>
-                                <div className="relative h-[500px] bg-gradient-to-br from-slate-50 to-slate-100">
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                        <div className="text-center">
-                                            <div className="w-20 h-20 rounded-2xl bg-slate-200/50 flex items-center justify-center mx-auto mb-4">
-                                                <Image className="w-10 h-10 text-slate-300" strokeWidth={1} />
+                                        <button
+                                            onClick={() => setActiveTab('patient')}
+                                            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'patient'
+                                                ? 'bg-blue-50 text-blue-700'
+                                                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                                                }`}
+                                        >
+                                            <div className="flex items-center gap-1.5">
+                                                <User className="w-4 h-4" />
+                                                Patient Info
                                             </div>
-                                            <p className="text-slate-400 text-sm font-medium">Document Preview</p>
-                                            <p className="text-slate-300 text-xs mt-1">Medication order sheet</p>
+                                        </button>
+                                        <button
+                                            onClick={() => setActiveTab('document')}
+                                            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'document'
+                                                ? 'bg-blue-50 text-blue-700'
+                                                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                                                }`}
+                                        >
+                                            <div className="flex items-center gap-1.5">
+                                                <FileText className="w-4 h-4" />
+                                                Document
+                                            </div>
+                                        </button>
+                                    </div>
+                                    {activeTab === 'document' && (
+                                        <div className="flex items-center gap-1">
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                        <ZoomIn className="w-4 h-4 text-slate-500" />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent><p>Zoom In</p></TooltipContent>
+                                            </Tooltip>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                        <ZoomOut className="w-4 h-4 text-slate-500" />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent><p>Zoom Out</p></TooltipContent>
+                                            </Tooltip>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                        <RotateCw className="w-4 h-4 text-slate-500" />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent><p>Rotate 90°</p></TooltipContent>
+                                            </Tooltip>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Tab Content */}
+                                {activeTab === 'patient' ? (
+                                    <div className="p-4 max-h-[500px] overflow-y-auto">
+                                        <PatientInfoEditor
+                                            session={session}
+                                            onUpdateSession={onUpdateSession}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="relative h-[500px] bg-gradient-to-br from-slate-50 to-slate-100">
+                                        <div className="absolute inset-0 flex items-center justify-center">
+                                            <div className="text-center">
+                                                <div className="w-20 h-20 rounded-2xl bg-slate-200/50 flex items-center justify-center mx-auto mb-4">
+                                                    <Image className="w-10 h-10 text-slate-300" strokeWidth={1} />
+                                                </div>
+                                                <p className="text-slate-400 text-sm font-medium">Document Preview</p>
+                                                <p className="text-slate-300 text-xs mt-1">Medication order sheet</p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         </div>
 
@@ -376,6 +437,16 @@ export function ReconciliationWorkbench({
                 onSimulateScan={handleSimulateScan}
                 isScanning={isScanning}
             />
+
+            {/* Medication Schedule Editor */}
+            {editingMedication && (
+                <MedicationScheduleEditor
+                    medication={editingMedication}
+                    open={!!editingMedication}
+                    onOpenChange={(open) => !open && setEditingMedication(null)}
+                    onSave={handleUpdateMedication}
+                />
+            )}
         </TooltipProvider>
     );
 }
